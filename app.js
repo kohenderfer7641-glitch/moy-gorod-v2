@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS=['home','work','growth'], LABEL={home:'Дом',work:'Работа',growth:'Развитие'}, ICON={home:'🏠',work:'💼',growth:'📚'}, COLOR={home:'#78924f',work:'#9d6c3d',growth:'#68828f'};
-const VERSION='2.0.1', ROOT='moy-gorod-v2-release', KEY=m=>ROOT+':'+m, mode='normal';
+const VERSION='2.0.2', ROOT='moy-gorod-v2-release', KEY=m=>ROOT+':'+m, mode='normal';
 const first=FRAMES.filter(f=>f.id.startsWith('L01_')), second=FRAMES.filter(f=>f.id.startsWith('L02_')&&!f.id.endsWith('TOWER')), tower=FRAMES.find(f=>f.id.endsWith('TOWER')), byId=Object.fromEntries(FRAMES.map(f=>[f.id,f]));
 const REP={none:'Разовая',daily:'Каждый день',weekly:'Каждую неделю',weekdays:'По будням',monthly:'Каждый месяц'};
 const names={L01_01:'Первый деревянный дом',L01_02:'Второй деревянный дом',L01_03:'Третий деревянный дом',L01_06:'Дворцовый комплекс',L01_07:'Крепостные стены — 1/3',L01_08:'Крепостные стены — 2/3',L01_09:'Крепостные стены — 3/3',L02_17_CHURCH:'Церковь или дозорная башня'};
@@ -67,7 +67,6 @@ function render(auto=true){showWarning();$('balances').innerHTML=CATS.map(k=>'<d
  $('elderReplay').hidden=!f.narr;$('progressText').textContent=i+' из '+len;$('progressBar').style.width=(100*i/len)+'%';
  $('currentTitle').textContent=n?nameOf(n):(state.scene===1?'Крепость построена':'Поселение завершено');$('currentDescription').textContent=n?'Накопи ресурсы трёх категорий, чтобы продолжить строительство.':(state.scene===1?'Продолжение истории — на выселках.':'История продолжится позже. Задачи и накопление очков доступны.');
  $('costPanel').innerHTML=n?costHtml(n.cost):'';$('buildBtn').disabled=stale||(n?!canPay(n.cost)||!!framePending():state.scene===2||!state.openedSecond);$('buildBtn').textContent=n?(canPay(n.cost)?(n.id==='L02_17_CHURCH'?'Выбрать постройку':'Построить за очки'):'Недостаточно очков'):(state.scene===1?'Перейти ко второй локации':'Продолжение впереди');$('buildHint').textContent=n&&!canPay(n.cost)?'Выполняй задачи или обменивай очки по курсу 2:1.':n?'Очки спишутся при строительстве.':'';
- $('steps').innerHTML=(state.scene===1?first:second).slice(1).map((x,j)=>'<div class="step '+(j<i?'done':j===i?'active':'locked')+'"><small>'+(j<i?'✓ Построено':j===i?'• Следующее':'🔒 Закрыто')+'</small><b>'+E(x.id==='L02_17_CHURCH'&&state.branch?(state.branch==='tower'?'Дозорная башня':'Церковь'):nameOf(x))+'</b>'+fmt(total(x.cost))+' очков</div>').join('');
  $('bottomTabs').innerHTML=CATS.map(k=>'<button data-cat="'+k+'" class="'+(k===bottomCat?'on':'')+'">'+ICON[k]+' '+LABEL[k]+'</button>').join('');
  $('saveStatus').textContent=state.savedAt?'Сохранено '+new Date(state.savedAt).toLocaleString('ru-RU'):'Новое сохранение';if(auto)maybeElder()}
 $('sceneImage').addEventListener('error',()=>$('imageError').hidden=false);
