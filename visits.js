@@ -7,16 +7,20 @@
  const codeOK=c=>typeof c==='string'&&/^[a-f0-9]{32}$/i.test(c);
  const nameOK=n=>typeof n==='string'&&n.trim().length>0&&n.trim().length<=40;
  const citySnapshot=s=>({first:s.first,second:s.second,openedSecond:s.openedSecond,branch:s.branch});
- const same=(a,b)=>!!a&&!!b&&a.first===b.first&&a.second===b.second&&a.openedSecond===b.openedSecond&&a.branch===b.branch;
+ const sameCity=(a,b)=>!!a&&!!b&&a.first===b.first&&a.second===b.second&&a.openedSecond===b.openedSecond&&a.branch===b.branch;
  const validCity=c=>c&&Number.isInteger(c.first)&&c.first>=0&&c.first<=9&&Number.isInteger(c.second)&&c.second>=0&&c.second<=17&&typeof c.openedSecond==='boolean'&&(!c.openedSecond||c.first===9)&&(c.openedSecond||c.second===0)&&(c.second===17?['church','tower'].includes(c.branch):c.branch==='');
+ const validScore=n=>n===null||Number.isSafeInteger(n)&&n>=0;
+ const shareSnapshot=s=>({...citySnapshot(s),name:s.profile?.name||own?.name||'',earnedPoints:own?.earnedPoints!=null?earnedPoints(s):null});
+ const same=(a,b)=>sameCity(a,b)&&(!a.pointsSupported||(a.name===b.name&&a.earnedPoints===b.earnedPoints));
  const snapshotPayload=s=>({p_first:s.first,p_second:s.second,p_opened:s.openedSecond,p_branch:s.branch});
  function load(k,fallback=null){try{const raw=localStorage.getItem(k);return raw?JSON.parse(raw):fallback}catch(_){return fallback}}
  function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){throw Error('Не удалось сохранить данные режима гостей в браузере.')}}
- function cleanGuest(c){if(!validCity(c)||!nameOK(c.name)||!Number.isFinite(Date.parse(c.updatedAt)))throw Error('Сервер вернул некорректное состояние города.');return {...citySnapshot(c),name:c.name.trim(),updatedAt:c.updatedAt}}
- function cleanOwner(c){if(c===null)return null;const p=cleanGuest(c);if(!codeOK(c.code)||typeof c.enabled!=='boolean'||!Number.isSafeInteger(c.version)||c.version<1)throw Error('Сервер вернул некорректные настройки города.');return {...p,code:c.code.toLowerCase(),enabled:c.enabled,version:c.version}}
+ function cleanGuest(c){if(!validCity(c)||!nameOK(c.name)||!Number.isFinite(Date.parse(c.updatedAt)))throw Error('Сервер вернул некорректное состояние города.');const score=c.earnedPoints??null;if(!validScore(score))throw Error('Некорректное количество очков.');return {...citySnapshot(c),name:c.name.trim(),updatedAt:c.updatedAt,earnedPoints:score}}
+ function cleanOwner(c){if(c===null)return null;const p=cleanGuest(c);if(!codeOK(c.code)||typeof c.enabled!=='boolean'||!Number.isSafeInteger(c.version)||c.version<1)throw Error('Сервер вернул некорректные настройки города.');return {...p,code:c.code.toLowerCase(),enabled:c.enabled,version:c.version,pointsSupported:c.pointsSupported===true}}
  let own=null,friends=[],view='list',guest=null,guestCode='',guestScene=1,authFlight=null,queue=Promise.resolve(),syncTimer=null,syncError='',foregroundBusy=false,viewEpoch=0,fgTicket=0;
  try{const p=load(PROFILE);if(p)own=cleanOwner(p)}catch(_){}
  try{const f=load(FRIENDS,[]);if(Array.isArray(f))friends=f.filter(x=>x&&codeOK(x.code)&&nameOK(x.name)).slice(0,100).map(x=>({code:x.code.toLowerCase(),name:x.name.trim()}))}catch(_){}
+ window.mgVisitOwnerName=()=>own?.name||'';renderPlayerName();
  const dialog=$('visitsDialog'),body=$('visitBody'),status=$('visitStatus');
  function msg(text,kind='info'){status.textContent=text;status.hidden=!text;status.className='visit-status '+kind}
  function clearMessage(){msg('')}
@@ -68,36 +72,36 @@
   try{return await request('/rest/v1/rpc/'+fn,data,token)}
   catch(e){if(e.status!==401)throw e;token=await auth(false,token);return request('/rest/v1/rpc/'+fn,data,token)}
  }
- function ownerProfile(result){const p=cleanOwner(result);if(!p)throw Error('Облачный профиль не найден.');store(PROFILE,p);own=p;return p}
+ function ownerProfile(result){const p=cleanOwner(result);if(!p)throw Error('Облачный профиль не найден.');store(PROFILE,p);own=p;renderPlayerName();return p}
  function enqueue(job){const next=queue.then(job,job);queue=next.catch(()=>{});return next}
  function readProfile(){return enqueue(async()=>{if(!own&&!sessionOK(load(AUTH)))return null;const result=await rpc('mg_my_city',{},true);if(result===null){if(own)throw Error('Профиль владельца не найден. Не создавай новый аккаунт вместо старого.');return null}return ownerProfile(result)})}
  async function publishOnce(){
-  if(!own?.enabled||stale||same(own,state))return;
+  if(!own?.enabled||stale||same(own,shareSnapshot(state)))return;
   // Serialize publisher requests; server checks an independent profile version, never game task revisions.
   await enqueue(async()=>{
-   if(!own?.enabled||stale||same(own,state))return;
+   if(!own?.enabled||stale||same(own,shareSnapshot(state)))return;
    for(let i=0;i<2;i++){
-    const snapshot=citySnapshot(state);
-    const p=ownerProfile(await rpc('mg_publish_city',{p_version:own.version,...snapshotPayload(snapshot)},true));
+    const snapshot=shareSnapshot(state),modern=own.pointsSupported;
+    const p=ownerProfile(await rpc(modern?'mg_publish_city_v2':'mg_publish_city',{p_version:own.version,...snapshotPayload(snapshot),...(modern?{p_name:snapshot.name,p_points:snapshot.earnedPoints}:{})},true));
     if(!p.enabled||same(p,snapshot)){syncError='';return}
    }
    throw Error('Город изменён в другой вкладке. Открой «В гости» и повтори обновление.');
   });
  }
  function schedulePublish(){
-  if(!own?.enabled||stale||same(own,state))return;
+  if(!own?.enabled||stale||same(own,shareSnapshot(state)))return;
   clearTimeout(syncTimer);syncTimer=setTimeout(()=>publishOnce().then(()=>{syncError='';if(dialog.open&&view==='list')updateOwnPanel()}).catch(e=>{syncError=niceError(e);if(dialog.open&&view==='list')updateOwnPanel()}),300);
  }
  window.mgVisitStateChanged=schedulePublish;
  window.addEventListener('online',schedulePublish);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedulePublish()});
  window.addEventListener('storage',e=>{
-  if(e.key===PROFILE){try{own=cleanOwner(load(PROFILE));if(dialog.open&&view==='list')updateOwnPanel()}catch(_){}}
+  if(e.key===PROFILE){try{own=cleanOwner(load(PROFILE));renderPlayerName();if(dialog.open&&view==='list')updateOwnPanel()}catch(_){}}
   if(e.key===FRIENDS){try{const f=load(FRIENDS,[]);if(Array.isArray(f))friends=f.filter(x=>x&&codeOK(x.code)&&nameOK(x.name)).slice(0,100);if(dialog.open&&view==='list')renderFriends()}catch(_){}}
  });
- function baseLink(code){const url=new URL(location.href);url.search='?release=206';url.hash='visit='+code;return url.toString()}
- function parseCode(raw){const text=String(raw||'').trim();if(codeOK(text))return text.toLowerCase();try{const u=new URL(text);const m=/^#visit=([a-f0-9]{32})$/i.exec(u.hash);if(m)return m[1].toLowerCase()}catch(_){}return ''}
- function addFriend(code,name){if(!codeOK(code)||!nameOK(name))return;const found=friends.find(x=>x.code===code);if(found){found.name=name}else{if(friends.length>=100)throw Error('Список друзей заполнен (100).');friends.push({code,name})}store(FRIENDS,friends)}
+ function baseLink(code){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('release','208');url.searchParams.set('visit',code);return url.toString()}
+ function parseCode(raw){const text=String(raw||'').trim();if(codeOK(text))return text.toLowerCase();try{const u=new URL(text);const code=invitationCode(u);if(code)return code}catch(_){}return ''}
+ function addFriend(code,name){if(!codeOK(code)||!nameOK(name))return;const next=friends.map(x=>({...x})),found=next.find(x=>x.code===code);if(found){found.name=name}else{if(next.length>=100)throw Error('Список друзей заполнен (100).');next.push({code,name})}store(FRIENDS,next);friends=next}
  function removeFriend(code){friends=friends.filter(x=>x.code!==code);store(FRIENDS,friends)}
  function updateOwnPanel(){
   const target=$('visitOwn');if(!target)return;
@@ -105,9 +109,11 @@
   const input=$('visitName'),draft=input&&document.activeElement===input?input.value:null;
   const active=own?.enabled;
   target.innerHTML='<div class="visit-card-head"><h3>Моё поселение</h3><span class="visit-pill '+(active?'visit-on':'')+'">'+(active?'Посещения разрешены':'Посещения выключены')+'</span></div>'+
-   '<p class="visit-muted">Публикуются только имя, этапы построек и внешний вид города. Личные дела и очки остаются на устройстве.</p>'+
-   '<label class="field">Имя для друзей<input id="visitName" maxlength="40" placeholder="Например, Александр" value="'+E(draft??own?.name??'')+'" autocomplete="off"></label>'+
-   (active?'<div class="visit-code-title">Код приглашения</div><div class="visit-code">'+E(own.code)+'</div><div class="visit-actions"><button data-v-action="copy">🔗 Копировать ссылку</button><button data-v-action="enable">Сохранить имя</button><button data-v-action="sync">Обновить мой город</button><button data-v-action="rotate">Сменить код</button><button class="danger" data-v-action="disable">Запретить посещения</button></div><div class="visit-muted">Обновлено: '+E(new Date(own.updatedAt).toLocaleString('ru-RU'))+'</div>':'<button class="primary wide" data-v-action="enable">Разрешить посещения</button>')+
+   '<p class="visit-muted">Публикуются имя, этапы и внешний вид города. Личные дела, календарь и остатки ресурсов всегда скрыты.</p>'+
+   '<label class="field">Имя для друзей<input id="visitName" maxlength="40" placeholder="Например, Александр" value="'+E(draft??(playerName()||own?.name||''))+'" autocomplete="off"></label>'+
+   (active?'<label class="visit-invite-label" for="visitCode">Код приглашения</label><div class="visit-invite-row"><input class="visit-invite-field" id="visitCode" readonly value="'+E(own.code)+'"><button data-v-action="copy-code">Копировать код</button></div><label class="visit-invite-label" for="visitLink">Персональная ссылка</label><div class="visit-invite-row"><input class="visit-invite-field" id="visitLink" readonly value="'+E(baseLink(own.code))+'"><button data-v-action="copy">Копировать ссылку</button></div>'+
+   '<div class="visit-score"><div class="visit-card-head"><h3>Заработанные очки</h3><span class="visit-pill '+(own.earnedPoints!==null?'visit-on':'')+'">'+(own.earnedPoints!==null?'Видны гостям':'Скрыты')+'</span></div><strong>'+fmt(earnedPoints(state))+'</strong><p class="visit-muted">Общий итог за выполненные задачи. Траты на строительство и обмен не уменьшают этот показатель; отменённое выполнение вычитается.</p>'+
+   (own.pointsSupported?'<button data-v-action="'+(own.earnedPoints!==null?'hide-score':'show-score')+'">'+(own.earnedPoints!==null?'Скрыть очки от гостей':'Показывать мои очки гостям')+'</button>':'<p class="visit-muted">Показ очков станет доступен после обновления базы Supabase.</p>')+'</div><div class="visit-actions"><button data-v-action="enable">Сохранить имя</button><button data-v-action="sync">Обновить мой город</button><button data-v-action="rotate">Сменить код</button><button class="danger" data-v-action="disable">Запретить посещения</button></div><div class="visit-muted">Обновлено: '+E(new Date(own.updatedAt).toLocaleString('ru-RU'))+'</div>':'<button class="primary wide" data-v-action="enable">Разрешить посещения</button>')+
    (syncError?'<p class="visit-status error">'+E(syncError)+'</p>':'');
  }
  function renderFriends(){
@@ -126,7 +132,7 @@
   const g=guest;const location=guestScene===2&&g.openedSecond?2:1,step=location===1?g.first:g.second;
   const frame=location===1?first[step]:(step===17&&g.branch==='tower'?tower:second[step]);
   const saved=friends.some(f=>f.code===guestCode);
-  body.innerHTML='<div class="visit-guest"><div class="visit-guest-nav"><button data-v-action="list">‹ Друзья</button><button data-v-action="refresh">↻ Обновить</button>'+(!saved&&guestCode!==own?.code?'<button class="primary" data-v-action="add-current">＋ В друзья</button>':'')+'</div><section class="visit-card visit-scene"><div class="visit-card-head"><div><h3>'+E(g.name)+'</h3><span class="visit-muted">Гостевой просмотр</span></div><span class="visit-pill">Локация '+location+' · '+step+' / '+(location===1?9:17)+'</span></div><img class="visit-panorama" alt="'+E(frame.name)+'" src="'+E(frame.img)+'"><div class="visit-scene-footer"><div class="visit-actions"><button data-v-action="scene1" class="'+(location===1?'on':'')+'">🌳 Локация 1</button><button data-v-action="scene2" class="'+(location===2?'on':'')+'" '+(g.openedSecond?'':'disabled')+'>🏰 Локация 2</button></div><span class="visit-muted">Обновлено: '+E(new Date(g.updatedAt).toLocaleString('ru-RU'))+'</span></div></section><p class="visit-muted">Ты находишься в гостях. Управление постройками и личные дела недоступны.</p></div>';
+  body.innerHTML='<div class="visit-guest"><div class="visit-guest-nav"><button data-v-action="list">‹ Друзья</button><button data-v-action="refresh">↻ Обновить</button>'+(!saved&&guestCode!==own?.code?'<button class="primary" data-v-action="add-current">＋ В друзья</button>':'')+'</div><section class="visit-card visit-scene"><div class="visit-card-head"><div><h3>'+E(g.name)+'</h3><span class="visit-muted">Гостевой просмотр</span></div><span class="visit-pill">Локация '+location+' · '+step+' / '+(location===1?9:17)+'</span></div>'+(g.earnedPoints!==null?'<div class="visit-guest-score"><span>Заработано за выполненные задачи</span><strong>'+fmt(g.earnedPoints)+' очков</strong></div>':'')+'<img class="visit-panorama" alt="'+E(frame.name)+'" src="'+E(frame.img)+'"><div class="visit-scene-footer"><div class="visit-actions"><button data-v-action="scene1" class="'+(location===1?'on':'')+'">🌳 Локация 1</button><button data-v-action="scene2" class="'+(location===2?'on':'')+'" '+(g.openedSecond?'':'disabled')+'>🏰 Локация 2</button></div><span class="visit-muted">Обновлено: '+E(new Date(g.updatedAt).toLocaleString('ru-RU'))+'</span></div></section><p class="visit-muted">Ты находишься в гостях. Управление постройками и личные дела недоступны.</p></div>';
  }
  async function fetchGuest(code,add=false,keepScene=false){
   if(!codeOK(code))throw Error('Некорректный код.');
@@ -148,6 +154,8 @@
   if(stale)throw Error('Сначала обнови вкладку, чтобы не опубликовать старые данные.');
   const name=String($('visitName').value||'').trim();if(!nameOK(name))throw Error('Укажи имя от 1 до 40 символов.');
   const epoch=viewEpoch;
+  if(state.profile?.name!==name&&!transact(s=>{s.profile={...(s.profile||defaultProfile()),name}}))throw Error('Не удалось сохранить имя.');
+  renderPlayerName();
   await enqueue(async()=>ownerProfile(await rpc('mg_enable_city',{p_name:name,...snapshotPayload(citySnapshot(state))},true,true)));
   syncError='';if(epoch===viewEpoch&&dialog.open&&view==='list'){updateOwnPanel();msg('Посещения разрешены. Поделись ссылкой с друзьями.','ok')}schedulePublish();
  }
@@ -162,11 +170,24 @@
   if(own.code===before)throw Error('Код не изменился. Обнови настройки.');
   if(epoch===viewEpoch&&dialog.open&&view==='list'){updateOwnPanel();msg('Новый код создан. Отправь друзьям новую ссылку.','ok')}
  }
- async function copy(){
-  if(!own?.enabled)throw Error('Сначала разреши посещения.');
-  const link=baseLink(own.code);
-  try{await navigator.clipboard.writeText(link);msg('Ссылка скопирована.','ok')}
-  catch(_){msg('Скопируй ссылку из поля ниже.');const input=document.createElement('input');input.className='visit-copy-field';input.readOnly=true;input.value=link;status.appendChild(input);input.select()}
+ function copy(kind='link'){
+  if(!own?.enabled){msg('Сначала разреши посещения.','error');return}
+  const text=kind==='code'?own.code:baseLink(own.code),input=$(kind==='code'?'visitCode':'visitLink');
+  const ok=()=>msg(kind==='code'?'Код приглашения скопирован.':'Персональная ссылка скопирована.','ok');
+  const select=()=>{try{input.focus({preventScroll:true});input.select();input.setSelectionRange(0,text.length)}catch(_){}msg('Поле выделено. Нажми «Копировать» в меню выделения.','info')};
+  try{
+   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(ok,select);return}
+   input.focus();input.select();input.setSelectionRange(0,text.length);
+   if(document.execCommand?.('copy'))ok();else select();
+  }catch(_){select()}
+ }
+ async function setScore(show){
+  if(!own?.enabled||!own.pointsSupported)throw Error('Сначала разреши посещения и обнови базу.');
+  if(show&&stale)throw Error('Сначала обнови вкладку, чтобы не опубликовать старые данные.');
+  const epoch=viewEpoch;
+  await enqueue(async()=>{const p=ownerProfile(await rpc('mg_set_points_visibility',{p_show:show,p_points:show?earnedPoints(state):null},true));if((p.earnedPoints!==null)!==show)throw Error('Сервер не подтвердил изменение доступа.')});
+  if(epoch===viewEpoch&&dialog.open&&view==='list'){updateOwnPanel();msg(show?'Общий итог теперь виден гостям.':'Очки больше не видны гостям.','ok')}
+  schedulePublish();
  }
  async function manualSync(){
   await readProfile();await publishOnce();syncError='';if(dialog.open&&view==='list'){updateOwnPanel();msg(own?.enabled?'Город актуален.':'Посещения выключены.','ok')}
@@ -192,12 +213,14 @@
   else if(a==='enable')runForeground(enable);
   else if(a==='disable')runForeground(disable);
   else if(a==='rotate')runForeground(rotate);
-  else if(a==='copy')runForeground(copy);
+  else if(a==='copy'||a==='copy-code')copy(a==='copy-code'?'code':'link');
+  else if(a==='show-score'||a==='hide-score')runForeground(()=>setScore(a==='show-score'));
   else if(a==='sync')runForeground(manualSync);
  });
  dialog.addEventListener('close',()=>{viewEpoch++;foregroundBusy=false;view='list';guest=null;clearMessage();pendingVisit=false;maybeElder()});
  // Visiting a shared link does not alter the local city's progress or acknowledge the elder's story.
- const incoming=typeof location!=='undefined'?/^#visit=([a-f0-9]{32})$/i.exec(location.hash):null;
- if(incoming){const code=incoming[1].toLowerCase();pendingVisit=false;try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}openVisits(code)}
+ const incoming=invitationCode();
+ if(incoming){const code=incoming;pendingVisit=false;try{const u=new URL(location.href);u.searchParams.delete('visit');u.hash='';history.replaceState(null,'',u.pathname+u.search)}catch(_){}openVisits(code)}
+ else if(own?.enabled&&!own.pointsSupported){readProfile().then(schedulePublish).catch(e=>{syncError=niceError(e)})}
  else schedulePublish();
 })();
