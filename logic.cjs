@@ -1,6 +1,10 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');const root=__dirname;
 const oldKeys=['moy-gorod-v2:normal','moy-gorod-v2:normal:backup','moy-gorod-v2:test','moy-gorod-v2:test:backup','moy-gorod-v2:mode'];
 assert.ok(!fs.readFileSync(path.join(root,'index.html'),'utf8').includes('Путь поселения'));
+const pageHtml=fs.readFileSync(path.join(root,'index.html'),'utf8');
+assert.match(pageHtml,/<nav class="topnav"><button data-action="tasks">[^<]+<\/button><button data-action="calendar">[^<]+<\/button>/);
+assert.equal((pageHtml.match(/data-action="calendar"/g)||[]).length,1,'calendar button is in top navigation only');
+
 const storage=new Map([...oldKeys.map(k=>[k,'old progress']),['other-app:normal','untouched']]), listeners={},docListeners={},els=new Map(),document={getElementById(id){assert.notEqual(id,"steps","removed roadmap must not be referenced");if(!els.has(id))els.set(id,{textContent:'',innerHTML:'',hidden:false,disabled:false,style:{},classList:{toggle(){}},addEventListener(){},showModal(){this.open=true},close(){this.open=false},focus(){},getAttribute(k){return this[k]??null}});return els.get(id)},addEventListener(n,fn){docListeners[n]=fn}};
 const makeContext=()=>vm.createContext({console,document,window:{addEventListener:(n,fn)=>listeners[n]=fn},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},Image:class {},FormData:class{constructor(t){this.values=t.values}get(k){return this.values[k]??null}},setTimeout:()=>0,clearTimeout(){},confirm:()=>true,crypto:require('crypto').webcrypto});
 const code=fs.readFileSync(path.join(root,'data.js'),'utf8')+fs.readFileSync(path.join(root,'app.js'),'utf8');let context=makeContext();const run=s=>vm.runInContext(s,context);run(code);const get=()=>JSON.parse(run('JSON.stringify(state)'));const ack=()=>run("if($('elderDialog').open)$('elderContinue').onclick()");const check=(x,msg)=>assert.ok(run(x),msg);const eq=(x,v,msg)=>assert.deepEqual(JSON.parse(run('JSON.stringify('+x+')')),v,msg);
