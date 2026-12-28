@@ -99,7 +99,7 @@
   if(e.key===PROFILE){try{own=cleanOwner(load(PROFILE));renderPlayerName();if(dialog.open&&view==='list')updateOwnPanel()}catch(_){}}
   if(e.key===FRIENDS){try{const f=load(FRIENDS,[]);if(Array.isArray(f))friends=f.filter(x=>x&&codeOK(x.code)&&nameOK(x.name)).slice(0,100);if(dialog.open&&view==='list')renderFriends()}catch(_){}}
  });
- function baseLink(code){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('release','208');url.searchParams.set('visit',code);return url.toString()}
+ function baseLink(code){const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('release','212');url.searchParams.set('visit',code);return url.toString()}
  function parseCode(raw){const text=String(raw||'').trim();if(codeOK(text))return text.toLowerCase();try{const u=new URL(text);const code=invitationCode(u);if(code)return code}catch(_){}return ''}
  function addFriend(code,name){if(!codeOK(code)||!nameOK(name))return;const next=friends.map(x=>({...x})),found=next.find(x=>x.code===code);if(found){found.name=name}else{if(next.length>=100)throw Error('Список друзей заполнен (100).');next.push({code,name})}store(FRIENDS,next);friends=next}
  function removeFriend(code){friends=friends.filter(x=>x.code!==code);store(FRIENDS,friends)}

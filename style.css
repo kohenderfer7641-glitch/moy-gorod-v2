@@ -220,3 +220,98 @@
 .month-content .task .tiny{flex-shrink:0}
 @media(max-width:850px){.overview-grid{grid-template-columns:1fr}.preview-task .txt b{font-size:15px}.overview-head{padding:12px 14px}}
 @media(max-width:500px){.task-overview>h2{font-size:20px}.task-group{padding:8px}.task-group-head{gap:4px}.task-group-head h3{font-size:16px}.group-actions button{min-width:34px;padding:4px 6px}.category-actions button{font-size:13px;padding:8px 10px}.month-points{gap:4px}.month-points>div{padding:6px 5px}.month-points small{font-size:11px}.month-points strong{font-size:21px}.month-content{padding:0 7px 8px}.archive-month summary{padding:9px}.month-title h3{font-size:18px}}
+
+/* Categories: full-viewport screen, separate from the task editor. */
+#categoryDialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#f4ead7;overflow:hidden}
+.category-screen{height:100%;display:flex;flex-direction:column;min-height:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:repeating-linear-gradient(3deg,#ad8a5310 0px,transparent 1px,transparent 15px,#fff9ec45 16px,transparent 17px,transparent 36px),radial-gradient(ellipse at 30% 3%,#fff9e9 0,#f1e3cc 78%,#e9d7bb 100%)}
+.category-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px clamp(12px,3vw,32px) 25px;width:100%;max-width:1260px;margin:0 auto}
+.category-body .category-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.category-body .category-tabs button{min-height:48px}
+.category-body .task-group{background:#fffaefdb;box-shadow:var(--shadow);padding:16px}
+.category-body .task-group-head h3{font-size:21px}
+.category-body .task .txt b{font-size:16px}
+.category-body .task .tiny,.category-body .task .donecheck{min-width:44px;min-height:44px}
+#categoryTitle{overflow-wrap:anywhere;min-width:0}
+#categoryStatus{flex:none}
+@media(min-width:1000px){.category-body .category-list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:500px){.category-body{padding:10px 10px 22px}.category-body .category-tabs button{padding:8px 5px;font-size:13px}.category-body .task-group{padding:9px}.category-body .task-group-head h3{font-size:17px}.category-body .task .tiny{min-width:35px;padding:4px}.category-body .task .donecheck{min-width:39px}#categoryTitle{font-size:22px}}
+
+/* Flexible recurrence editor: touch-friendly date grid, individual times. */
+.schedule-panel{background:#f8eedc;border:1px solid #dfc8a4;border-radius:13px;padding:12px;margin:4px 0 15px}
+.schedule-help{margin:0 0 10px;line-height:1.45}
+.schedule-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.schedule-nav strong{font:700 19px/1.3 Georgia,serif;color:#572d20;text-align:center;overflow-wrap:anywhere}
+.schedule-nav button{min-width:44px;padding:6px 12px;font-size:22px;line-height:1}
+.schedule-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.schedule-grid>span{text-align:center;font-size:12px;color:var(--muted);font-weight:650;padding:3px 0}
+.schedule-grid button,.weekday-buttons button{padding:2px;min-width:0;min-height:43px;line-height:1.2;font-size:14px}
+.schedule-grid .schedule-other:not(.on){color:#9e8a70;background:#f5ebda}
+.schedule-grid .schedule-today{box-shadow:inset 0 0 0 2px #b58b45}
+.schedule-grid button.on,.weekday-buttons button.on{background:#557642;color:#fff;border-color:#446137}
+.schedule-count{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+.schedule-count button{font-size:13px}
+.schedule-apply{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.schedule-apply label{min-width:115px;flex:1;margin:0}
+.schedule-apply button{flex:1;min-height:45px;padding:8px;font-size:13px}
+.schedule-date-list{display:grid;gap:6px;margin-top:10px;max-height:320px;overflow:auto;overscroll-behavior:contain}
+.schedule-date-row{display:flex;align-items:center;gap:7px;background:#fffaf0;border:1px solid #e0cbae;border-radius:10px;padding:5px 7px;min-width:0}
+.schedule-date-row span{flex:1;font-size:13px;overflow-wrap:anywhere;min-width:0}
+.schedule-date-row input{border:1px solid #cbb28c;border-radius:7px;padding:5px;min-height:40px;width:100px;max-width:35%;min-width:0;background:#fffdf6;color:var(--ink)}
+.schedule-date-row button{min-width:38px;min-height:40px;padding:3px}
+.weekday-buttons{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.task-editor-save{padding:4px 0}
+@media(max-width:380px){.schedule-panel{padding:8px}.schedule-grid{gap:3px}.schedule-grid button,.weekday-buttons button{min-height:39px;font-size:13px}.schedule-date-row{gap:4px;padding:4px}.schedule-date-row span{font-size:12px}.schedule-date-row input{width:91px}.schedule-date-row button{min-width:32px}.schedule-nav strong{font-size:17px}}
+
+/* Schedule: prominent local time, date sections in category lists,
+   and compact occupied-hour sections in the calendar agenda. */
+.task-title-line{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;min-width:0}
+.task-title-line b{flex:1 1 85px;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.task-clock,.cal-time-clock{display:inline-block;flex:none;white-space:nowrap;font-size:15px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.15px;color:#4f673a;background:#edf0df;border:1px solid #d5dfbf;border-radius:6px;padding:4px 6px}
+.preview-task .task-clock{font-size:13px;padding:3px 4px}
+.category-date-group{margin-top:17px}
+.category-date-heading{margin:0 0 7px;font:700 15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#775538;padding:0 1px 5px;border-bottom:1px solid #e6d3b6;text-transform:capitalize}
+.category-date-group>.list{margin-top:5px}
+.category-time-divider{color:#8c7255;font-size:12px;font-weight:650;margin:5px 2px 0}
+.category-task-item{min-width:0}
+.series-dates{margin:3px 3px 2px 10px;padding:0 8px;color:#715d45;font-size:12px;background:#f7ecd9;border-radius:7px}
+.series-dates summary{cursor:pointer;padding:7px 2px;font-weight:600}
+.series-date-list{max-height:240px;overflow:auto;overscroll-behavior:contain}
+.series-date{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:5px 0;border-top:1px solid #e6d3b6}
+.series-date>span:first-child{min-width:0;overflow-wrap:anywhere}
+.series-date .task-clock{font-size:12px}
+.series-no-time{color:var(--muted);white-space:nowrap;flex:none}
+.cal-hour-group{min-width:0}
+.cal-hour-label{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.2px;color:#8a6544;font-weight:750;margin:3px 0 7px;font-variant-numeric:tabular-nums}
+.cal-hour-label::after{content:"";height:1px;flex:1;background:#e6d3b6}
+.cal-hour-label.cal-hour-section{font-size:12px;color:#80654a;letter-spacing:0}
+.cal-hour-tasks{display:flex;flex-direction:column;gap:7px}
+.cal-grid .cal-cell{min-height:84px;justify-content:flex-start;padding:6px 2px 4px;gap:3px}
+.cal-cell-times{width:100%;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cal-cell-event{display:flex;align-items:center;gap:3px;justify-content:center;padding:1px 2px;min-width:0;line-height:1.15;background:#ebeedf;color:#455d36;border-left:2px solid var(--event-color);border-radius:3px;overflow:hidden}
+.cal-cell-time{font-size:11px;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums;flex:none}
+.cal-cell-event-name{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:none}
+.cal-cell-overflow{font-size:10px;font-variant-numeric:tabular-nums}
+.cal-grid .cal-selected .cal-cell-event{background:#ffefd6;color:#60452f}
+@media(min-width:1450px){.cal-cell-event{justify-content:flex-start}.cal-cell-event-name{display:inline}}
+@media(max-width:620px){.cal-grid .cal-cell{min-height:76px;padding:4px 1px;gap:2px}.cal-cell-time{font-size:10px}.cal-cell-event{padding:1px 0;border-left-width:1px}.cal-cell-overflow{font-size:9px}.task-clock,.cal-time-clock{font-size:14px;padding:3px 5px}}
+@media(max-width:370px){.cal-cell-time{font-size:9px}.cal-cell-event{border-left:0}.cal-grid .cal-cell{min-height:72px}}
+
+/* Optional accountability and daily briefing. Existing story art remains intact. */
+.setting-toggle{display:flex;align-items:flex-start;gap:12px;border:1px solid #e0cba9;background:#fbf0d9;border-radius:12px;padding:13px;margin:10px 0 18px;cursor:pointer}
+.setting-toggle input{width:22px;height:22px;accent-color:#78924f;flex:none;margin:1px 0 0}
+.setting-toggle span{min-width:0}
+.setting-toggle b,.setting-toggle small{display:block}
+.setting-toggle small{font-weight:400;color:var(--muted);margin-top:5px;line-height:1.55}
+.penalty-amount,.penalty-entry strong{color:#8f2d25}
+.penalty-heading{margin:12px 0 4px;color:#8f2d25;font-size:14px}
+.penalty-entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e0cbae;border-left:4px solid #a34a3b;border-radius:12px;background:#fffcf4;overflow-wrap:anywhere}
+.penalty-entry>div:first-child{min-width:0}
+.penalty-entry>div:last-child{text-align:right;flex-shrink:0}
+.penalty-entry small{color:var(--muted);font-size:12px;display:block}
+#elderDialog.daily-elder{width:min(94vw,560px);max-width:calc(100vw - 20px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;background:#f6e1b8;border:2px solid #ad8b54;border-radius:16px;margin:auto}
+.daily-elder .elder-art{aspect-ratio:auto;background:none;display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:10px;overflow:visible}
+.daily-elder .elder-art:before{content:"";display:block;width:100%;height:clamp(90px,18dvh,155px);flex-shrink:0;border-radius:10px;background:url('elder-reference.jpeg') no-repeat 5% 38%/203% auto}
+.daily-elder .elder-art p,.daily-elder .elder-art p.long{position:static;width:auto;height:auto;max-height:none;min-height:0;flex-shrink:0;overflow:visible;font-size:clamp(16px,3vw,20px);line-height:1.48;padding:14px;box-shadow:none;background:#fff2d6;text-align:left;overflow-wrap:anywhere;white-space:pre-line}
+.daily-elder .elder-art p:focus{outline:none}
+.daily-elder .elder-continue,.daily-elder .elder-plan{position:static;width:100%;height:auto;min-height:46px;font-size:18px;padding:10px}
+.daily-elder .elder-continue{background:#fff2d6;color:#693923;box-shadow:none;border:1px solid #ad8b54;border-radius:12px}
